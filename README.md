@@ -1,37 +1,30 @@
-# МВВТ Unified Command Center v6.0 — Executive Director Cockpit
+# МВВТ Unified Command Center v6.0
 
-Ситуаційний аналітичний центр морського та внутрішнього водного транспорту України з розширеним **Дашбордом Директора** та інтеграцією наукових методів **НАН України**.
+Україномовна аналітична платформа для ДМВВТ: DataPort · PortSecurity · Ops-Reporting · NeedsList
+(+ резервні модулі VesselTraffic AI та EcoPort Monitor). Статичний сайт без збірки — працює на GitHub Pages
+і при подвійному кліку на `index.html` (датасет вбудовано в `assets/js/data.js`, жодних CORS-запитів).
 
-## 🚀 Підключені GitHub-модулі
+## Можливості
+- 7 панелей: дашборд директора, реєстр, ТЕА та ПММ (K_авт, НЗ, симулятор), стійкість НАНУ + теорія ігор (Вальд/Гурвіц, стрес-тести),
+  безпека ОСПС, крос-матриця «Порти × Системи», Prozorro + NeedsList.
+- Перемикач версій v1.0–v6.0 (відкриває відповідні вкладки та системи), світла/темна тема, щільність таблиць, згортання блоків і меню.
+- Таблиці: пошук, швидкі фільтри за ризиком, фільтри по колонках (список/діапазон), сортування, вибір колонок, пагінація, CSV, збереження стану.
+- Палітра команд `Ctrl+K`, `/` — пошук у таблиці, `Alt+1…7` — вкладки, експорт звіту Word (.doc), друк.
+- Motion (motion.dev) — появи блоків; anime.js — лічильники KPI та смуги; Chart.js зі shadcn-токенами — графіки.
 
-* **DataPort** (`miwt-dmvvt-ua/DataPort`) — вантажообіг, суднозаходи (Форми 12/13), пропускна здатність.
-* **PortSecurity** (`miwt-dmvvt-ua/PortSecurity`) — Кодекс ОСПС, охоронний периметр, реєстр інцидентів.
-* **Ops-Reporting** (`miwt-dmvvt-ua/Ops-Reporting`) — оперативна звітність, автономність та ТЕА флоту.
-* **NeedsList** (`miwt-dmvvt-ua/NeedsList`) — реєстр матеріально-технічних потреб інфраструктури.
-* **Модулі у розробці**: `VesselTraffic AI` та `EcoPort Monitor`.
+## Запуск
+Відкрийте `index.html` або `python -m http.server` → http://localhost:8000.
 
-## 📊 Ключові аналітичні блоки
-
-1. **Індекс кібер-фізичної стійкості НАН України ($R_{nasu}$)**:
-   Composes Technical Readiness (45%), HHI Resource Concentration (35%), and Shannon Entropy $H$ (20%).
-2. **Кризовий облік ПММ ($K_{авт}$)**:
-   Розрахунок оперативної автономності в добах від фактичного пікового споживання за 4 тижні воєнного стану.
-3. **Моніторинг Prozorro**:
-   Трекер тендерів та авто-попередження про закінчення терміну дії паливних карт (< 14 днів).
-4. **Теорія Ігор**:
-   Обґрунтування Стратегії S2 (Антикризовий резерв) за критеріями Вальда (81.5) та Гурвіца (89.3).
-
-## 🛠️ Переключення версій через CLI
-
+## Публікація на GitHub Pages
 ```bash
-# Перегляд доступних версій (v1.0 - v6.0)
-python scripts/version_manager.py --list
-
-# Переключення на версію v4.0 (НАНУ)
-python scripts/version_manager.py --switch 4.0
-
-# Переключення на версію v6.0 (Director Master)
-python scripts/version_manager.py --switch 6.0
+git init && git add . && git commit -m "МВВТ Command Center v6.0"
+git branch -M main && git remote add origin https://github.com/<org>/<repo>.git && git push -u origin main
 ```
+Settings → Pages → Source: **GitHub Actions** (workflow `pages.yml`) або «Deploy from a branch → main / root».
 
-© О. Акімов, 2026
+## Дані
+`data/unified.json` — еталонний набір. `python scripts/aggregate.py [--live]` перераховує K_авт, світлофор, ентропію, HHI, R_НАНУ
+і регенерує `assets/js/data.js`. `--live` намагається прочитати `data/latest.json` з репозиторіїв модулів (формат див. у скрипті).
+Workflow `aggregate.yml` робить це кожні 6 годин.
+
+© О. Акімов & Наукова група НАН України, 2026 · MIT
