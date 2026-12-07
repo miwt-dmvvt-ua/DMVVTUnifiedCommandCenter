@@ -34,4 +34,4 @@ python scripts/version_manager.py --switch 4.0
 python scripts/version_manager.py --switch 6.0
 ```
 
-© О. Акімов & Наукова група НАН України, 2026
+© О. Акімов, 2026
