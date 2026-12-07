@@ -1,0 +1,11 @@
+{
+  "version": "6.0",
+  "data": {
+    "version": "6.0",
+    "updated": "2026-12-07T00:00:00Z",
+    "resilience_nasu": 86.5,
+    "shannon_entropy": 2.145,
+    "hhi_index": 1850.4,
+    "fuel_autonomy_avg": 20.5
+  }
+}
