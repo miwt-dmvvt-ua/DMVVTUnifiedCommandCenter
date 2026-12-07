@@ -1,745 +1,929 @@
 <!DOCTYPE html>
-<html lang="uk" class="dark">
+<html lang="uk" class="light">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>МВВТ Unified Command Center v6.0 — Executive Director Cockpit</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    colors: {
-                        brand: { 500: '#0284c7', 600: '#0284c7', 700: '#0369a1' },
-                        navy: { 800: '#0f172a', 900: '#0b0f19', 950: '#05070d' }
-                    }
-                }
-            }
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>МВВТ Unified Command Center v6.0 — Executive Director Master</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
         }
-    </script>
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
-        body { font-family: 'Inter', sans-serif; background-color: #05070d; color: #f3f4f6; }
-        .glass-panel {
-            background: rgba(15, 23, 42, 0.8);
-            backdrop-filter: blur(16px);
-            border: 1px solid rgba(255, 255, 255, 0.08);
-        }
-        .glass-card {
-            background: rgba(30, 41, 59, 0.65);
-            backdrop-filter: blur(12px);
-            border: 1px solid rgba(255, 255, 255, 0.06);
-            transition: all 0.25s ease;
-        }
-        .glass-card:hover {
-            transform: translateY(-2px);
-            border-color: rgba(56, 189, 248, 0.3);
-            box-shadow: 0 10px 25px -5px rgba(14, 165, 233, 0.15);
-        }
-        ::-webkit-scrollbar { width: 6px; height: 6px; }
-        ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.6); }
-        ::-webkit-scrollbar-thumb { background: rgba(51, 65, 85, 0.8); border-radius: 4px; }
-    </style>
+      }
+    }
+  </script>
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(12px);
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 4px 16px -2px rgba(15, 23, 42, 0.05);
+    }
+    .dark .glass-card {
+      background: rgba(15, 23, 42, 0.90);
+      border-color: #334155;
+      box-shadow: 0 4px 16px -2px rgba(0, 0, 0, 0.4);
+    }
+    .badge-critical { background-color: #ffe4e6; color: #be123c; border: 1px solid #fecdd3; }
+    .dark .badge-critical { background-color: #881337; color: #fecdd3; border-color: #9f1239; }
+    .badge-high { background-color: #ffedd5; color: #c2410c; border: 1px solid #fed7aa; }
+    .dark .badge-high { background-color: #7c2d12; color: #ffedd5; border-color: #9a3412; }
+    .badge-moderate { background-color: #fef9c3; color: #854d0e; border: 1px solid #fef08a; }
+    .dark .badge-moderate { background-color: #713f12; color: #fef08a; border-color: #854d0e; }
+    .badge-normal { background-color: #dcfce7; color: #15803d; border: 1px solid #bbf7d0; }
+    .dark .badge-normal { background-color: #14532d; color: #bbf7d0; border-color: #166534; }
+  </style>
 </head>
-<body class="min-h-screen flex flex-col bg-navy-950 text-slate-100 antialiased">
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200">
 
-    <!-- Header / Navbar -->
-    <header class="sticky top-0 z-40 w-full glass-panel border-b border-slate-800">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-            <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-sky-600 via-cyan-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/20">
-                    <i data-lucide="anchor" class="w-5 h-5 text-white"></i>
-                </div>
-                <div>
-                    <div class="flex items-center gap-2">
-                        <span class="font-bold text-lg tracking-tight text-white">МВВТ Command Center</span>
-                        <span id="version-badge" class="px-2 py-0.5 text-xs font-semibold rounded-full bg-sky-500/10 text-sky-400 border border-sky-500/20">
-                            v6.0 Executive
-                        </span>
-                    </div>
-                    <p class="text-xs text-slate-400 hidden sm:block">Ситуаційний центр морського та внутрішнього водного транспорту України</p>
-                </div>
-            </div>
-
-            <!-- Version Switcher Dropdown & Actions -->
-            <div class="flex items-center gap-3">
-                <div class="flex items-center gap-2 bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-slate-200">
-                    <i data-lucide="layers" class="w-3.5 h-3.5 text-sky-400"></i>
-                    <span class="text-slate-400 hidden md:inline">Версія:</span>
-                    <select id="version-select" onchange="switchVersion(this.value)" class="bg-transparent text-sky-300 font-medium focus:outline-none cursor-pointer">
-                        <option value="v6.0" selected>v6.0 Director Master</option>
-                        <option value="v5.0">v5.0 Master Switcher</option>
-                        <option value="v4.0">v4.0 NASU Cyber-Resilience</option>
-                        <option value="v3.0">v3.0 Prozorro & Pomelli UI</option>
-                        <option value="v2.0">v2.0 PMM & Game Theory</option>
-                        <option value="v1.0">v1.0 Baseline Ops</option>
-                    </select>
-                </div>
-
-                <button onclick="openWordExportModal()" class="flex items-center gap-2 bg-gradient-to-r from-sky-600 to-blue-600 hover:from-sky-500 hover:to-blue-500 text-white font-medium text-xs px-3.5 py-2 rounded-lg shadow-md transition-all">
-                    <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
-                    <span class="hidden sm:inline">Експорт у Word</span>
-                </button>
-            </div>
+  <!-- HEADER -->
+  <header class="bg-slate-900 text-white sticky top-0 z-50 border-b border-slate-800 shadow-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
+      
+      <div class="flex items-center space-x-3">
+        <div class="bg-sky-500 p-2 rounded-lg text-white font-black text-xl tracking-wider shadow-inner">МВВТ</div>
+        <div>
+          <div class="flex items-center space-x-2">
+            <h1 class="text-lg font-bold tracking-tight text-white">Unified Command Center</h1>
+            <span class="bg-sky-500/20 text-sky-300 text-xs px-2 py-0.5 rounded border border-sky-500/40 font-mono">v6.0 DIRECTOR</span>
+          </div>
+          <p class="text-xs text-slate-400">Ситуаційний центр Міністерства та ДП «АМПУ» • ТЕА, ОСПС, ПММ, НАНУ</p>
         </div>
-    </header>
+      </div>
 
-    <!-- Main Container -->
-    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-
-        <!-- Top Status Banner & Executive Metrics -->
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div class="glass-card p-4 rounded-xl flex items-center justify-between">
-                <div>
-                    <p class="text-xs font-medium text-slate-400">Стійкість інфраструктури (НАНУ)</p>
-                    <h3 id="stat-resilience" class="text-2xl font-bold text-emerald-400 mt-1">86.5%</h3>
-                    <p class="text-[10px] text-emerald-500/80 mt-1 flex items-center gap-1">
-                        <i data-lucide="shield-check" class="w-3 h-3"></i> Кібер-фізична норма R_nasu
-                    </p>
-                </div>
-                <div class="w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
-                    <i data-lucide="activity" class="w-6 h-6"></i>
-                </div>
-            </div>
-
-            <div class="glass-card p-4 rounded-xl flex items-center justify-between">
-                <div>
-                    <p class="text-xs font-medium text-slate-400">Автономність ПММ (K_авт)</p>
-                    <h3 id="stat-fuel-autonomy" class="text-2xl font-bold text-sky-400 mt-1">20.5 діб</h3>
-                    <p class="text-[10px] text-sky-400/80 mt-1 flex items-center gap-1">
-                        <i data-lucide="fuel" class="w-3 h-3"></i> Пікове споживання (4 тижні)
-                    </p>
-                </div>
-                <div class="w-12 h-12 rounded-xl bg-sky-500/10 border border-sky-500/20 flex items-center justify-center text-sky-400">
-                    <i data-lucide="gauge" class="w-6 h-6"></i>
-                </div>
-            </div>
-
-            <div class="glass-card p-4 rounded-xl flex items-center justify-between">
-                <div>
-                    <p class="text-xs font-medium text-slate-400">Теорія ігор (Вальд / Гурвіц)</p>
-                    <h3 id="stat-strategy" class="text-sm font-bold text-amber-300 mt-1">S2: Антикризовий резерв</h3>
-                    <p class="text-[10px] text-amber-400/80 mt-1 flex items-center gap-1">
-                        <i data-lucide="award" class="w-3 h-3"></i> Бал Гурвіца: 89.3 (max)
-                    </p>
-                </div>
-                <div class="w-12 h-12 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400">
-                    <i data-lucide="brain-circuit" class="w-6 h-6"></i>
-                </div>
-            </div>
-
-            <div class="glass-card p-4 rounded-xl flex items-center justify-between">
-                <div>
-                    <p class="text-xs font-medium text-slate-400">Підключені модулі GitHub</p>
-                    <h3 id="stat-repos" class="text-2xl font-bold text-indigo-400 mt-1">6 систем</h3>
-                    <p class="text-[10px] text-indigo-400/80 mt-1 flex items-center gap-1">
-                        <i data-lucide="git-branch" class="w-3 h-3"></i> DataPort, Security, Ops, Needs
-                    </p>
-                </div>
-                <div class="w-12 h-12 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400">
-                    <i data-lucide="network" class="w-6 h-6"></i>
-                </div>
-            </div>
+      <div class="flex items-center space-x-3 flex-wrap">
+        <div class="flex items-center space-x-1.5 bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-700">
+          <label for="versionSelect" class="text-xs text-slate-400 font-medium">Версія:</label>
+          <select id="versionSelect" onchange="switchVersion(this.value)" class="bg-transparent text-xs font-semibold text-sky-400 focus:outline-none cursor-pointer">
+            <option value="v6.0" class="bg-slate-900 text-white" selected>v6.0 Executive Director Cockpit</option>
+            <option value="v5.0" class="bg-slate-900 text-white">v5.0 Master System</option>
+            <option value="v4.0" class="bg-slate-900 text-white">v4.0 NASU Resilience Model</option>
+            <option value="v3.0" class="bg-slate-900 text-white">v3.0 Prozorro PMM Tracker</option>
+            <option value="v2.0" class="bg-slate-900 text-white">v2.0 PMM & Game Theory</option>
+            <option value="v1.0" class="bg-slate-900 text-white">v1.0 Baseline (DataPort)</option>
+          </select>
         </div>
 
-        <!-- Navigation Tabs Bar -->
-        <div class="glass-panel p-1.5 rounded-xl flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-1 overflow-x-auto w-full md:w-auto pb-1 md:pb-0">
-                <button onclick="switchTab('director')" id="tab-btn-director" class="tab-btn px-3.5 py-2 rounded-lg text-xs font-medium transition-all bg-sky-600 text-white shadow-sm flex items-center gap-1.5">
-                    <i data-lucide="crown" class="w-3.5 h-3.5"></i>
-                    <span>Дашборд Директора</span>
-                </button>
-                <button onclick="switchTab('dataport')" id="tab-btn-dataport" class="tab-btn px-3.5 py-2 rounded-lg text-xs font-medium transition-all text-slate-300 hover:text-white hover:bg-slate-800/60 flex items-center gap-1.5">
-                    <i data-lucide="bar-chart-3" class="w-3.5 h-3.5"></i>
-                    <span>DataPort & Порти</span>
-                </button>
-                <button onclick="switchTab('security')" id="tab-btn-security" class="tab-btn px-3.5 py-2 rounded-lg text-xs font-medium transition-all text-slate-300 hover:text-white hover:bg-slate-800/60 flex items-center gap-1.5">
-                    <i data-lucide="shield" class="w-3.5 h-3.5"></i>
-                    <span>PortSecurity & ОСПС</span>
-                </button>
-                <button onclick="switchTab('tea')" id="tab-btn-tea" class="tab-btn px-3.5 py-2 rounded-lg text-xs font-medium transition-all text-slate-300 hover:text-white hover:bg-slate-800/60 flex items-center gap-1.5">
-                    <i data-lucide="wrench" class="w-3.5 h-3.5"></i>
-                    <span>ТЕА & Флот</span>
-                </button>
-                <button onclick="switchTab('pmm')" id="tab-btn-pmm" class="tab-btn px-3.5 py-2 rounded-lg text-xs font-medium transition-all text-slate-300 hover:text-white hover:bg-slate-800/60 flex items-center gap-1.5">
-                    <i data-lucide="fuel" class="w-3.5 h-3.5"></i>
-                    <span>Облік ПММ & Prozorro</span>
-                </button>
-                <button onclick="switchTab('math')" id="tab-btn-math" class="tab-btn px-3.5 py-2 rounded-lg text-xs font-medium transition-all text-slate-300 hover:text-white hover:bg-slate-800/60 flex items-center gap-1.5">
-                    <i data-lucide="binary" class="w-3.5 h-3.5"></i>
-                    <span>НАНУ & Теорія Ігор</span>
-                </button>
-            </div>
+        <button onclick="openWordModal()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition-colors flex items-center space-x-1.5 shadow">
+          <span>Експорт Word</span>
+        </button>
 
-            <button onclick="toggleFilterPanel()" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium flex items-center gap-1.5 border border-slate-700/60">
-                <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-sky-400"></i>
-                <span>Фільтри та Пошук</span>
-            </button>
-        </div>
+        <button onclick="toggleTheme()" class="p-1.5 bg-slate-800 text-slate-300 hover:text-white rounded-lg border border-slate-700 transition-colors" title="Переключити тему">
+          <span id="themeLabel">🌓 Тема</span>
+        </button>
+      </div>
 
-        <!-- Collapsible Filter Panel -->
-        <div id="filter-panel" class="hidden glass-panel p-4 rounded-xl border border-slate-800 space-y-3 transition-all">
-            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
-                <div>
-                    <label class="block text-[11px] font-medium text-slate-400 mb-1">Пошук за назвою або ID</label>
-                    <div class="relative">
-                        <i data-lucide="search" class="w-3.5 h-3.5 absolute left-3 top-2.5 text-slate-400"></i>
-                        <input type="text" id="filter-search" oninput="applyTableFilters()" placeholder="Наприклад: КП МПРС, Ізмаїл..." class="w-full bg-slate-900 border border-slate-700 rounded-lg pl-8 pr-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-500">
-                    </div>
-                </div>
+    </div>
+  </header>
 
-                <div>
-                    <label class="block text-[11px] font-medium text-slate-400 mb-1">Рівень ризику (Світлофор)</label>
-                    <select id="filter-risk" onchange="applyTableFilters()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-sky-500">
-                        <option value="all">Усі рівні ризику</option>
-                        <option value="critical">🔴 Критичний (K_авт < 7 діб)</option>
-                        <option value="high">🟠 Високий (7-14 діб)</option>
-                        <option value="moderate">🟡 Помірний (15-30 діб)</option>
-                        <option value="normal">🟢 Нормальний (> 30 діб)</option>
-                    </select>
-                </div>
+  <!-- SUBHEADER -->
+  <div class="bg-slate-800 border-b border-slate-700 text-slate-300 text-xs py-2 px-4">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center space-x-4 flex-wrap">
+        <span class="font-medium text-slate-400">Модулі Репозиторію:</span>
+        <span class="font-semibold text-sky-300">DataPort</span>
+        <span class="font-semibold text-rose-300">PortSecurity</span>
+        <span class="font-semibold text-amber-300">Ops-Reporting</span>
+        <span class="font-semibold text-emerald-300">NeedsList</span>
+      </div>
+      <div class="text-slate-400 font-mono text-3xs">Синхронізовано • 2026-12-07 00:00 UTC</div>
+    </div>
+  </div>
 
-                <div>
-                    <label class="block text-[11px] font-medium text-slate-400 mb-1">Регіональний кластер</label>
-                    <select id="filter-cluster" onchange="applyTableFilters()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-sky-500">
-                        <option value="all">Усі кластери</option>
-                        <option value="дунайський">Дунайський кластер</option>
-                        <option value="одеса">Велика Одеса</option>
-                        <option value="миколаїв">Миколаївсько-Херсонський</option>
-                        <option value="вш">Внутрішні водні шляхи</option>
-                    </select>
-                </div>
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
 
-                <div class="flex items-end">
-                    <button onclick="resetFilters()" class="w-full bg-slate-800 hover:bg-slate-700 text-slate-300 font-medium text-xs py-1.5 px-3 rounded-lg border border-slate-700 flex items-center justify-center gap-1.5">
-                        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
-                        <span>Скинути фільтри</span>
-                    </button>
-                </div>
-            </div>
-        </div>
-
-        <!-- TAB CONTENT 1: Director's Cockpit -->
-        <div id="tab-content-director" class="tab-content space-y-6">
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                <!-- System Status Matrix -->
-                <div class="lg:col-span-2 glass-panel p-5 rounded-xl border border-slate-800">
-                    <div class="flex items-center justify-between mb-4">
-                        <div>
-                            <h3 class="font-bold text-base text-white flex items-center gap-2">
-                                <i data-lucide="grid" class="w-4 h-4 text-sky-400"></i>
-                                Крос-матриця «Порти × Системи Управління»
-                            </h3>
-                            <p class="text-xs text-slate-400 mt-0.5">Оперативна готовність об'єктів за даними DataPort, Security, Ops та NeedsList</p>
-                        </div>
-                        <span class="px-2.5 py-1 text-[10px] font-semibold rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">Онлайн</span>
-                    </div>
-
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-left text-xs">
-                            <thead class="bg-slate-900 text-slate-400 border-b border-slate-800">
-                                <tr>
-                                    <th class="p-2.5 font-medium">Об'єкт / Порт</th>
-                                    <th class="p-2.5 font-medium">DataPort</th>
-                                    <th class="p-2.5 font-medium">PortSecurity</th>
-                                    <th class="p-2.5 font-medium">Ops (ТЕА)</th>
-                                    <th class="p-2.5 font-medium">ПММ K_авт</th>
-                                    <th class="p-2.5 font-medium text-right">Статус</th>
-                                </tr>
-                            </thead>
-                            <tbody id="matrix-table-body" class="divide-y divide-slate-800">
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-
-                <!-- Real-time Alerts -->
-                <div class="glass-panel p-5 rounded-xl border border-slate-800 flex flex-col justify-between space-y-4">
-                    <div>
-                        <h3 class="font-bold text-base text-white flex items-center gap-2">
-                            <i data-lucide="bell-ring" class="w-4 h-4 text-amber-400"></i>
-                            Реєстр тривожних сигналів
-                        </h3>
-                        <p class="text-xs text-slate-400 mt-0.5">Критичні сповіщення з підключених репозиторіїв</p>
-                    </div>
-
-                    <div class="space-y-2.5 text-xs">
-                        <div class="p-3 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-300 flex items-start gap-2.5">
-                            <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0 text-rose-400 mt-0.5"></i>
-                            <div>
-                                <span class="font-semibold block">КП «МПРС» — Дефіцит ПММ</span>
-                                <span class="text-[11px] text-rose-300/80">K_авт = 5.5 діб (НЗ запасу знижено до 18%). Потрібен маневровий перерозподіл.</span>
-                            </div>
-                        </div>
-
-                        <div class="p-3 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-300 flex items-start gap-2.5">
-                            <i data-lucide="clock" class="w-4 h-4 shrink-0 text-amber-400 mt-0.5"></i>
-                            <div>
-                                <span class="font-semibold block">ДУ «Держгідрографія» — Талони ПММ</span>
-                                <span class="text-[11px] text-amber-300/80">Строк дії карт закінчується через 10 днів. Оплачено 1,200 т дизелю.</span>
-                            </div>
-                        </div>
-
-                        <div class="p-3 rounded-lg bg-sky-500/10 border border-sky-500/20 text-sky-300 flex items-start gap-2.5">
-                            <i data-lucide="shield-alert" class="w-4 h-4 shrink-0 text-sky-400 mt-0.5"></i>
-                            <div>
-                                <span class="font-semibold block">Порт Південний — Рівень ОСПС 2</span>
-                                <span class="text-[11px] text-sky-300/80">Посилено патрулювання периметра. Автономність ГТС 94.0%.</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-800">
-                        <span class="text-[10px] text-slate-400 uppercase font-semibold tracking-wider">Рекомендована дія Директору:</span>
-                        <p class="text-xs font-bold text-amber-300 mt-1">Активація Стратегії S2 (Антикризовий резерв та автономність)</p>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Main Data Table -->
-            <div class="glass-panel p-5 rounded-xl border border-slate-800 space-y-4">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div>
-                        <h3 class="font-bold text-base text-white flex items-center gap-2">
-                            <i data-lucide="database" class="w-4 h-4 text-sky-400"></i>
-                            Зведений ситуаційний реєстр інфраструктурних об'єктів
-                        </h3>
-                        <p class="text-xs text-slate-400 mt-0.5">Натисніть на будь-який рядок для перегляду детальної картки об'єкта</p>
-                    </div>
-                    <span id="table-count" class="text-xs text-slate-400 bg-slate-800 px-2.5 py-1 rounded-md border border-slate-700">Показано: 8 з 8</span>
-                </div>
-
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left text-xs">
-                        <thead class="bg-slate-900 text-slate-400 border-b border-slate-800">
-                            <tr>
-                                <th class="p-3 font-medium">Об'єкт / Підприємство</th>
-                                <th class="p-3 font-medium">Кластер</th>
-                                <th class="p-3 font-medium">Вантажообіг / ТЕА</th>
-                                <th class="p-3 font-medium">Запас ПММ (т)</th>
-                                <th class="p-3 font-medium">K_авт (діб)</th>
-                                <th class="p-3 font-medium">Стійкість (НАНУ)</th>
-                                <th class="p-3 font-medium text-right">Статус Ризику</th>
-                            </tr>
-                        </thead>
-                        <tbody id="main-table-body" class="divide-y divide-slate-800">
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-
-        <!-- TAB CONTENT 2: DataPort -->
-        <div id="tab-content-dataport" class="tab-content hidden space-y-6">
-            <div class="glass-panel p-5 rounded-xl border border-slate-800 space-y-4">
-                <h3 class="font-bold text-base text-white">Модуль DataPort (Форми 12/13 — Суднозаходи та Вантажообіг)</h3>
-                <p class="text-xs text-slate-400">Моніторинг пропускної здатності морських портів та терміналів</p>
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div class="p-4 rounded-xl bg-slate-900 border border-slate-800">
-                        <p class="text-xs text-slate-400">Вантажообіг (Дунай)</p>
-                        <h4 class="text-xl font-bold text-sky-400 mt-1">1,450,000 тонн/міс</h4>
-                    </div>
-                    <div class="p-4 rounded-xl bg-slate-900 border border-slate-800">
-                        <p class="text-xs text-slate-400">Вантажообіг (Велика Одеса)</p>
-                        <h4 class="text-xl font-bold text-emerald-400 mt-1">4,200,000 тонн/міс</h4>
-                    </div>
-                    <div class="p-4 rounded-xl bg-slate-900 border border-slate-800">
-                        <p class="text-xs text-slate-400">Суднозаходи (Форма 12)</p>
-                        <h4 class="text-xl font-bold text-indigo-400 mt-1">342 суден/міс</h4>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- TAB CONTENT 3: PortSecurity -->
-        <div id="tab-content-security" class="tab-content hidden space-y-6">
-            <div class="glass-panel p-5 rounded-xl border border-slate-800 space-y-4">
-                <h3 class="font-bold text-base text-white">Модуль PortSecurity (Кодекс ОСПС / ISPS Code)</h3>
-                <p class="text-xs text-slate-400">Моніторинг рівня охоронних заходів, периметральний нагляд та інциденти</p>
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div class="p-4 rounded-xl bg-slate-900 border border-slate-800">
-                        <p class="text-xs text-slate-400">Рівень ОСПС (Дунай)</p>
-                        <h4 class="text-xl font-bold text-emerald-400 mt-1">Рівень 1 (Штатний)</h4>
-                    </div>
-                    <div class="p-4 rounded-xl bg-slate-900 border border-slate-800">
-                        <p class="text-xs text-slate-400">Рівень ОСПС (Велика Одеса)</p>
-                        <h4 class="text-xl font-bold text-amber-400 mt-1">Рівень 2 (Посилений)</h4>
-                    </div>
-                    <div class="p-4 rounded-xl bg-slate-900 border border-slate-800">
-                        <p class="text-xs text-slate-400">Антикризові тренування</p>
-                        <h4 class="text-xl font-bold text-sky-400 mt-1">100% виконано</h4>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- TAB CONTENT 4: Ops-Reporting & ТЕА -->
-        <div id="tab-content-tea" class="tab-content hidden space-y-6">
-            <div class="glass-panel p-5 rounded-xl border border-slate-800 space-y-4">
-                <h3 class="font-bold text-base text-white">Модуль Ops-Reporting (Технічна Експлуатація та Флот)</h3>
-                <p class="text-xs text-slate-400">Оцінка коефіцієнта готовності суден, гідротехнічних споруд та дизель-генераторів СУРС</p>
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div class="p-4 rounded-xl bg-slate-900 border border-slate-800">
-                        <p class="text-xs text-slate-400">Технічна готовність флоту</p>
-                        <h4 class="text-xl font-bold text-emerald-400 mt-1">84.2%</h4>
-                    </div>
-                    <div class="p-4 rounded-xl bg-slate-900 border border-slate-800">
-                        <p class="text-xs text-slate-400">Автономність дизель-генераторів СУРС</p>
-                        <h4 class="text-xl font-bold text-sky-400 mt-1">92.0%</h4>
-                    </div>
-                    <div class="p-4 rounded-xl bg-slate-900 border border-slate-800">
-                        <p class="text-xs text-slate-400">Готовність шлюзів ДП «Укводшлях»</p>
-                        <h4 class="text-xl font-bold text-amber-400 mt-1">78.5%</h4>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- TAB CONTENT 5: PMM & Prozorro Tracker -->
-        <div id="tab-content-pmm" class="tab-content hidden space-y-6">
-            <div class="glass-panel p-5 rounded-xl border border-slate-800 space-y-4">
-                <div class="flex items-center justify-between">
-                    <div>
-                        <h3 class="font-bold text-base text-white">Кризовий облік ПММ & Prozorro Tracker</h3>
-                        <p class="text-xs text-slate-400">Моніторинг залишків пального, коефіцієнта K_авт та вигасання контрактувань</p>
-                    </div>
-                    <span class="px-2.5 py-1 text-[10px] font-semibold rounded-full bg-sky-500/10 text-sky-400 border border-sky-500/20">10 Контрактів</span>
-                </div>
-
-                <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-                    <div class="p-4 rounded-xl bg-slate-900 border border-slate-800">
-                        <p class="text-xs text-slate-400">Загальний запас ПММ</p>
-                        <h4 class="text-xl font-bold text-sky-400 mt-1">25,980 тонн</h4>
-                    </div>
-                    <div class="p-4 rounded-xl bg-slate-900 border border-slate-800">
-                        <p class="text-xs text-slate-400">Загальна сума закупівель</p>
-                        <h4 class="text-xl font-bold text-emerald-400 mt-1">1,234.4 млн грн</h4>
-                    </div>
-                    <div class="p-4 rounded-xl bg-slate-900 border border-slate-800">
-                        <p class="text-xs text-slate-400">Незнижуваний запас (НЗ)</p>
-                        <h4 class="text-xl font-bold text-amber-400 mt-1">6,495 тонн (25%)</h4>
-                    </div>
-                    <div class="p-4 rounded-xl bg-slate-900 border border-slate-800">
-                        <p class="text-xs text-slate-400">Сер. автономність K_авт</p>
-                        <h4 class="text-xl font-bold text-indigo-400 mt-1">20.5 діб</h4>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- TAB CONTENT 6: NASU & Game Theory -->
-        <div id="tab-content-math" class="tab-content hidden space-y-6">
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <div class="glass-panel p-5 rounded-xl border border-slate-800 space-y-4">
-                    <h3 class="font-bold text-base text-white">Теорія Інформації (Шеннон H & HHI)</h3>
-                    <p class="text-xs text-slate-400">Оцінка рівномірності інформаційного потоку та концентрації ресурсів</p>
-                    <div class="grid grid-cols-2 gap-4">
-                        <div class="p-4 rounded-xl bg-slate-900 border border-slate-800">
-                            <p class="text-xs text-slate-400">Ентропія Шеннона (H)</p>
-                            <h4 class="text-2xl font-bold text-emerald-400 mt-1">2.145 біт</h4>
-                            <p class="text-[10px] text-slate-500 mt-1">Висока інформаційна насиченість</p>
-                        </div>
-                        <div class="p-4 rounded-xl bg-slate-900 border border-slate-800">
-                            <p class="text-xs text-slate-400">Індекс HHI</p>
-                            <h4 class="text-2xl font-bold text-sky-400 mt-1">1,850.4</h4>
-                            <p class="text-[10px] text-slate-500 mt-1">Помірна концентрація ресурсів</p>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="glass-panel p-5 rounded-xl border border-slate-800 space-y-4">
-                    <h3 class="font-bold text-base text-white">Теорія Ігор (Матриця Виграшів Стратегій)</h3>
-                    <p class="text-xs text-slate-400">Розрахунок за критеріями Вальда (minimax) та Гурвіца (α=0.6)</p>
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-left text-xs">
-                            <thead class="bg-slate-900 text-slate-400 border-b border-slate-800">
-                                <tr>
-                                    <th class="p-2 font-medium">Стратегія</th>
-                                    <th class="p-2 font-medium">E1 (Норма)</th>
-                                    <th class="p-2 font-medium">E2 (Ризик)</th>
-                                    <th class="p-2 font-medium">E3 (Криза)</th>
-                                    <th class="p-2 font-medium text-right">Гурвіц (α=0.6)</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-slate-800 text-slate-300">
-                                <tr>
-                                    <td class="p-2 font-medium">S1: Пропускна здатність</td>
-                                    <td class="p-2">92.0</td>
-                                    <td class="p-2">74.5</td>
-                                    <td class="p-2 text-rose-400">54.0</td>
-                                    <td class="p-2 text-right">77.2</td>
-                                </tr>
-                                <tr class="bg-amber-500/10 font-semibold text-amber-300">
-                                    <td class="p-2">S2: Антикризовий резерв ⭐</td>
-                                    <td class="p-2">81.5</td>
-                                    <td class="p-2">88.0</td>
-                                    <td class="p-2 text-emerald-400">94.5</td>
-                                    <td class="p-2 text-right text-amber-300">89.3 (max)</td>
-                                </tr>
-                                <tr>
-                                    <td class="p-2 font-medium">S3: Змішаний баланс</td>
-                                    <td class="p-2">86.0</td>
-                                    <td class="p-2">84.5</td>
-                                    <td class="p-2">79.0</td>
-                                    <td class="p-2 text-right">83.2</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-    </main>
-
-    <!-- Footer -->
-    <footer class="mt-auto border-t border-slate-800 glass-panel py-4 text-xs text-slate-500">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2">
-            <div>© 2026 МВВТ Unified Command Center v6.0 | Executive Director Cockpit</div>
-            <div class="flex items-center gap-4">
-                <span>НАН України & ДМВВТ</span>
-            </div>
-        </div>
-    </footer>
-
-    <!-- MODAL 1: Row Detail Modal -->
-    <div id="detail-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-        <div class="glass-panel max-w-xl w-full rounded-2xl border border-slate-700 p-6 space-y-4 shadow-2xl relative">
-            <button onclick="closeDetailModal()" class="absolute top-4 right-4 p-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-white">
-                <i data-lucide="x" class="w-4 h-4"></i>
-            </button>
-            <div id="modal-content"></div>
-        </div>
+    <!-- KPI BANNER -->
+    <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3" id="kpiBanner">
+      <div class="glass-card p-3 rounded-xl border-l-4 border-sky-500">
+        <p class="text-xs text-slate-500 dark:text-slate-400 font-medium">Вантажообіг</p>
+        <p class="text-base font-bold text-slate-900 dark:text-white mt-0.5">14.85 <span class="text-2xs font-normal">млн т</span></p>
+        <p class="text-3xs text-sky-600 dark:text-sky-400 mt-1 font-semibold">DataPort Form 12</p>
+      </div>
+      <div class="glass-card p-3 rounded-xl border-l-4 border-indigo-500">
+        <p class="text-xs text-slate-500 dark:text-slate-400 font-medium">Суднозаходи</p>
+        <p class="text-base font-bold text-slate-900 dark:text-white mt-0.5">142 <span class="text-2xs font-normal">суден</span></p>
+        <p class="text-3xs text-indigo-600 dark:text-indigo-400 mt-1 font-semibold">Активний флот</p>
+      </div>
+      <div class="glass-card p-3 rounded-xl border-l-4 border-rose-500">
+        <p class="text-xs text-slate-500 dark:text-slate-400 font-medium">ОСПС Безпека</p>
+        <p class="text-base font-bold text-slate-900 dark:text-white mt-0.5">Рівень 1</p>
+        <p class="text-3xs text-rose-600 dark:text-rose-400 mt-1 font-semibold">PortSecurity</p>
+      </div>
+      <div class="glass-card p-3 rounded-xl border-l-4 border-amber-500">
+        <p class="text-xs text-slate-500 dark:text-slate-400 font-medium">ТЕА Готовність</p>
+        <p class="text-base font-bold text-slate-900 dark:text-white mt-0.5">84.2%</p>
+        <p class="text-3xs text-amber-600 dark:text-amber-400 mt-1 font-semibold">Ops-Reporting</p>
+      </div>
+      <div class="glass-card p-3 rounded-xl border-l-4 border-emerald-500">
+        <p class="text-xs text-slate-500 dark:text-slate-400 font-medium">Автономність K_авт</p>
+        <p class="text-base font-bold text-slate-900 dark:text-white mt-0.5">20.5 <span class="text-2xs font-normal">діб</span></p>
+        <p class="text-3xs text-emerald-600 dark:text-emerald-400 mt-1 font-semibold">ПММ Резерв</p>
+      </div>
+      <div class="glass-card p-3 rounded-xl border-l-4 border-purple-500">
+        <p class="text-xs text-slate-500 dark:text-slate-400 font-medium">Стійкість НАНУ</p>
+        <p class="text-base font-bold text-slate-900 dark:text-white mt-0.5">86.5%</p>
+        <p class="text-3xs text-purple-600 dark:text-purple-400 mt-1 font-semibold">R_nasu index</p>
+      </div>
+      <div class="glass-card p-3 rounded-xl border-l-4 border-teal-500">
+        <p class="text-xs text-slate-500 dark:text-slate-400 font-medium">Prozorro ПММ</p>
+        <p class="text-base font-bold text-slate-900 dark:text-white mt-0.5">1.23 <span class="text-2xs font-normal">млрд ₴</span></p>
+        <p class="text-3xs text-teal-600 dark:text-teal-400 mt-1 font-semibold">6 Контрактів</p>
+      </div>
+      <div class="glass-card p-3 rounded-xl border-l-4 border-red-600">
+        <p class="text-xs text-slate-500 dark:text-slate-400 font-medium">Ризик-об'єкти</p>
+        <p class="text-base font-bold text-red-600 dark:text-red-400 mt-0.5">4 <span class="text-2xs font-normal">од.</span></p>
+        <p class="text-3xs text-red-600 dark:text-red-400 mt-1 font-semibold">🔴 Критичні</p>
+      </div>
     </div>
 
-    <!-- MODAL 2: Word Export Modal -->
-    <div id="word-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-        <div class="glass-panel max-w-md w-full rounded-2xl border border-slate-700 p-6 space-y-4 shadow-2xl relative">
-            <button onclick="closeWordModal()" class="absolute top-4 right-4 p-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-white">
-                <i data-lucide="x" class="w-4 h-4"></i>
-            </button>
-            <h3 class="font-bold text-base text-white flex items-center gap-2">
-                <i data-lucide="file-text" class="w-4 h-4 text-sky-400"></i>
-                Вибір показників для експорту в Word (.docx)
-            </h3>
-            <p class="text-xs text-slate-400">Оберіть розділи, які необхідно включити до зведеного документа:</p>
-
-            <div class="space-y-2 text-xs">
-                <label class="flex items-center gap-2.5 p-2 rounded-lg bg-slate-900 cursor-pointer">
-                    <input type="checkbox" checked id="exp-kpi" class="rounded bg-slate-800 border-slate-700 text-sky-500">
-                    <span class="text-slate-200">Executive KPI & Стійкість НАНУ</span>
-                </label>
-                <label class="flex items-center gap-2.5 p-2 rounded-lg bg-slate-900 cursor-pointer">
-                    <input type="checkbox" checked id="exp-matrix" class="rounded bg-slate-800 border-slate-700 text-sky-500">
-                    <span class="text-slate-200">Крос-матриця «Порти × Системи»</span>
-                </label>
-                <label class="flex items-center gap-2.5 p-2 rounded-lg bg-slate-900 cursor-pointer">
-                    <input type="checkbox" checked id="exp-pmm" class="rounded bg-slate-800 border-slate-700 text-sky-500">
-                    <span class="text-slate-200">Реєстр ПММ & Контракти Prozorro</span>
-                </label>
-                <label class="flex items-center gap-2.5 p-2 rounded-lg bg-slate-900 cursor-pointer">
-                    <input type="checkbox" checked id="exp-game" class="rounded bg-slate-800 border-slate-700 text-sky-500">
-                    <span class="text-slate-200">Матриця Теорії Ігор (Вальд/Гурвіц)</span>
-                </label>
-            </div>
-
-            <div class="pt-2 flex items-center justify-end gap-2">
-                <button onclick="closeWordModal()" class="px-3.5 py-2 rounded-lg bg-slate-800 text-slate-300 hover:text-white text-xs font-medium">Скасувати</button>
-                <button onclick="downloadWordDocument()" class="px-4 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-medium flex items-center gap-1.5">
-                    <i data-lucide="download" class="w-3.5 h-3.5"></i>
-                    <span>Завантажити .docx</span>
-                </button>
-            </div>
-        </div>
+    <!-- FILTER TOOLBAR -->
+    <div class="glass-card p-4 rounded-xl flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center space-x-3 flex-1 min-w-[280px]">
+        <input type="text" id="searchInput" oninput="applyFilters()" placeholder="Пошук за назвою об'єкта, портом, ID або описом..." class="w-full px-4 py-2 bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-sky-500 text-slate-800 dark:text-slate-100">
+      </div>
+      <div class="flex items-center space-x-1.5 flex-wrap">
+        <span class="text-xs text-slate-500 dark:text-slate-400 font-medium mr-1">Ризик:</span>
+        <button onclick="setRiskFilter('ALL')" class="risk-btn px-2.5 py-1 text-xs font-semibold rounded-lg bg-sky-600 text-white shadow-sm" id="btn-risk-ALL">Усі</button>
+        <button onclick="setRiskFilter('CRITICAL')" class="risk-btn px-2.5 py-1 text-xs font-semibold rounded-lg bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-rose-100 dark:hover:bg-rose-900/40" id="btn-risk-CRITICAL">🔴 Критичний</button>
+        <button onclick="setRiskFilter('HIGH_RISK')" class="risk-btn px-2.5 py-1 text-xs font-semibold rounded-lg bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-orange-100 dark:hover:bg-orange-900/40" id="btn-risk-HIGH_RISK">🟠 Високий</button>
+        <button onclick="setRiskFilter('MODERATE')" class="risk-btn px-2.5 py-1 text-xs font-semibold rounded-lg bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-yellow-100 dark:hover:bg-yellow-900/40" id="btn-risk-MODERATE">🟡 Помірний</button>
+        <button onclick="setRiskFilter('NORMAL')" class="risk-btn px-2.5 py-1 text-xs font-semibold rounded-lg bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/40" id="btn-risk-NORMAL">🟢 Норма</button>
+      </div>
+      <div class="flex items-center space-x-2">
+        <label for="clusterSelect" class="text-xs text-slate-500 dark:text-slate-400 font-medium">Кластер:</label>
+        <select id="clusterSelect" onchange="applyFilters()" class="bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs font-medium rounded-lg px-3 py-1.5 text-slate-800 dark:text-slate-200 focus:outline-none">
+          <option value="ALL">Усі кластери</option>
+          <option value="Велика Одеса">Велика Одеса</option>
+          <option value="Дунайський кластер">Дунайський кластер</option>
+          <option value="Миколаївсько-Херсонський">Миколаївсько-Херсонський</option>
+          <option value="Внутрішні водні шляхи">Внутрішні водні шляхи</option>
+        </select>
+      </div>
     </div>
 
-    <!-- Application Logic -->
-    <script>
-        const masterData = [
-            { id: '1', name: 'КП «МПРС» (Пошуково-рятувальна)', cluster: 'дунайський', cargo: '100% готовність', stock: 450, k_aut: 5.5, resilience: 78.0, risk: 'critical', riskText: '🔴 Критичний' },
-            { id: '2', name: 'ДП «Миколаївський МТП»', cluster: 'миколаїв', cargo: '450,000 т/міс', stock: 680, k_aut: 4.0, resilience: 72.5, risk: 'critical', riskText: '🔴 Критичний' },
-            { id: '3', name: 'ДУ «Держгідрографія»', cluster: 'дунайський', cargo: '98% покриття', stock: 820, k_aut: 9.0, resilience: 84.0, risk: 'high', riskText: '🟠 Високий' },
-            { id: '4', name: 'ДП «Укводшлях» (Шлюзи)', cluster: 'вш', cargo: '78.5% ТЕА', stock: 1100, k_aut: 13.0, resilience: 81.0, risk: 'high', riskText: '🟠 Високий' },
-            { id: '5', name: 'ДП «Одеський МТП»', cluster: 'одеса', cargo: '1,850,000 т/міс', stock: 4500, k_aut: 28.0, resilience: 91.5, risk: 'moderate', riskText: '🟡 Помірний' },
-            { id: '6', name: 'ДП «Ізмаїльський МТП»', cluster: 'дунайський', cargo: '820,000 т/міс', stock: 2800, k_aut: 22.0, resilience: 88.0, risk: 'moderate', riskText: '🟡 Помірний' },
-            { id: '7', name: 'ДП «Чорноморський МТП»', cluster: 'одеса', cargo: '1,650,000 т/міс', stock: 5200, k_aut: 35.0, resilience: 94.0, risk: 'normal', riskText: '🟢 Нормальний' },
-            { id: '8', name: 'ДП «МТП Південний»', cluster: 'одеса', cargo: '2,100,000 т/міс', stock: 6400, k_aut: 38.0, resilience: 95.5, risk: 'normal', riskText: '🟢 Нормальний' },
-        ];
+    <!-- TABS NAV -->
+    <div class="border-b border-slate-200 dark:border-slate-800">
+      <nav class="flex space-x-2 overflow-x-auto pb-1" id="tabNav">
+        <button onclick="switchTab('tab1')" class="tab-btn px-4 py-2.5 text-xs font-bold rounded-t-lg border-b-2 border-sky-500 text-sky-600 dark:text-sky-400 bg-sky-50/50 dark:bg-sky-950/30 whitespace-nowrap" id="nav-tab1">📊 Дашборд Директора & Система</button>
+        <button onclick="switchTab('tab2')" class="tab-btn px-4 py-2.5 text-xs font-bold rounded-t-lg border-b-2 border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 whitespace-nowrap" id="nav-tab2">⚓ ТЕА Флоту/ГТС & Контур ПММ</button>
+        <button onclick="switchTab('tab3')" class="tab-btn px-4 py-2.5 text-xs font-bold rounded-t-lg border-b-2 border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 whitespace-nowrap" id="nav-tab3">🛒 Prozorro Трекер Закупівель</button>
+        <button onclick="switchTab('tab4')" class="tab-btn px-4 py-2.5 text-xs font-bold rounded-t-lg border-b-2 border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 whitespace-nowrap" id="nav-tab4">🧠 Стійкість НАНУ & Теорія Ігор</button>
+        <button onclick="switchTab('tab5')" class="tab-btn px-4 py-2.5 text-xs font-bold rounded-t-lg border-b-2 border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 whitespace-nowrap" id="nav-tab5">🛡️ Безпека ОСПС & Порти</button>
+        <button onclick="switchTab('tab6')" class="tab-btn px-4 py-2.5 text-xs font-bold rounded-t-lg border-b-2 border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 whitespace-nowrap" id="nav-tab6">🌐 Крос-матриця Об'єктів</button>
+      </nav>
+    </div>
 
-        document.addEventListener('DOMContentLoaded', () => {
-            lucide.createIcons();
-            renderTables(masterData);
+    <!-- TAB 1 -->
+    <div id="tab1" class="tab-content space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="glass-card p-5 rounded-xl lg:col-span-2 space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider flex items-center space-x-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-sky-500 animate-pulse"></span>
+              <span>Ситуаційний огляд Керівника галузі</span>
+            </h2>
+            <span class="text-xs text-slate-400 font-mono">Стан: Стабільний</span>
+          </div>
+          <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+            Система **МВВТ Unified Command Center v6.0** здійснює безперервний збір та комплексну аналітику даних з усіх підключених публічних та відомчих репозиторіїв морського і внутрішнього водного транспорту України.
+          </p>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
+            <div class="p-3 bg-slate-100 dark:bg-slate-800/60 rounded-lg">
+              <p class="text-3xs text-slate-500 uppercase font-semibold">Ентропія Шеннона (H)</p>
+              <p class="text-base font-bold text-sky-600 dark:text-sky-400 mt-0.5">2.145 <span class="text-3xs font-normal">біт</span></p>
+            </div>
+            <div class="p-3 bg-slate-100 dark:bg-slate-800/60 rounded-lg">
+              <p class="text-3xs text-slate-500 uppercase font-semibold">Індекс Концентрації HHI</p>
+              <p class="text-base font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">1850.4</p>
+            </div>
+            <div class="p-3 bg-slate-100 dark:bg-slate-800/60 rounded-lg">
+              <p class="text-3xs text-slate-500 uppercase font-semibold">Індекс Стійкості НАНУ</p>
+              <p class="text-base font-bold text-purple-600 dark:text-purple-400 mt-0.5">86.5%</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="glass-card p-5 rounded-xl space-y-3">
+          <h2 class="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider">Підключені Модулі</h2>
+          <div class="space-y-2" id="modulesList"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2 -->
+    <div id="tab2" class="tab-content space-y-6 hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="glass-card p-5 rounded-xl space-y-4">
+          <h2 class="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider">Облік та Автономність ПММ (K_авт)</h2>
+          <div class="p-4 bg-slate-100 dark:bg-slate-800 rounded-lg space-y-2 text-xs">
+            <div class="flex justify-between"><span class="text-slate-500">Загальний фізичний запас:</span><span class="font-bold text-slate-900 dark:text-white">8,450 тонн</span></div>
+            <div class="flex justify-between"><span class="text-slate-500">Незнижуваний Аварійний Запас (НЗ):</span><span class="font-bold text-rose-600 dark:text-rose-400">2,112.5 тонн</span></div>
+            <div class="flex justify-between"><span class="text-slate-500">Вільний оперативний ресурс:</span><span class="font-bold text-emerald-600 dark:text-emerald-400">6,337.5 тонн</span></div>
+          </div>
+          <div class="h-48"><canvas id="fuelChart"></canvas></div>
+        </div>
+
+        <div class="glass-card p-5 rounded-xl lg:col-span-2 space-y-4">
+          <h2 class="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider">Автономність ПММ за регіональними кластерами</h2>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-semibold uppercase">
+                <tr><th class="p-3">Кластер</th><th class="p-3">Фізичний запас (т)</th><th class="p-3">Автономність K_авт (діб)</th><th class="p-3">Статус Світлофора</th></tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200 dark:divide-slate-800" id="fuelClusterRows"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3 -->
+    <div id="tab3" class="tab-content space-y-6 hidden">
+      <div class="glass-card p-5 rounded-xl space-y-4">
+        <h2 class="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider">Реєстр Закупівель ПММ у Prozorro</h2>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-semibold uppercase">
+              <tr><th class="p-3">ID Тендеру</th><th class="p-3">Замовник</th><th class="p-3">Предмет</th><th class="p-3">Обсяг (т)</th><th class="p-3">Сума (грн)</th><th class="p-3">K_авт</th><th class="p-3">Талони <14д</th><th class="p-3">Статус</th></tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200 dark:divide-slate-800" id="prozorroTableRows"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 4 -->
+    <div id="tab4" class="tab-content space-y-6 hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="glass-card p-5 rounded-xl space-y-4">
+          <h2 class="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider">Матриця Виграшів Стратегій (Теорія Ігор)</h2>
+          <div class="h-56"><canvas id="gameTheoryChart"></canvas></div>
+          <div class="overflow-x-auto pt-2">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-100 dark:bg-slate-800 font-semibold uppercase">
+                <tr><th class="p-2">Стратегія</th><th class="p-2">E1</th><th class="p-2">E2</th><th class="p-2">E3</th><th class="p-2">Вальд</th><th class="p-2">Гурвіц</th></tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200 dark:divide-slate-800" id="gameMatrixRows"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="glass-card p-5 rounded-xl space-y-4">
+          <h2 class="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider">Модель стійкості НАН України (R_nasu = 86.5%)</h2>
+          <div class="p-4 bg-slate-100 dark:bg-slate-800 rounded-lg font-mono text-xs space-y-2 text-purple-700 dark:text-purple-300">
+            <p>R_nasu = w1*(1 - HHI/10000) + w2*(H_shannon / log2 N) + w3*TEA_avg</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 5 -->
+    <div id="tab5" class="tab-content space-y-6 hidden">
+      <div class="glass-card p-5 rounded-xl space-y-4">
+        <h2 class="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider">Моніторинг портової безпеки та ОСПС (PortSecurity)</h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="p-4 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-500/30 rounded-xl">
+            <p class="text-xs font-bold text-emerald-800 dark:text-emerald-200 uppercase">ОСПС Рівень 1 (Штатний)</p>
+            <p class="text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-1">6 Об'єктів</p>
+          </div>
+          <div class="p-4 bg-amber-50 dark:bg-amber-950/40 border border-amber-500/30 rounded-xl">
+            <p class="text-xs font-bold text-amber-800 dark:text-amber-200 uppercase">ОСПС Рівень 2 (Підвищений)</p>
+            <p class="text-2xl font-black text-amber-600 dark:text-amber-400 mt-1">2 Об'єкти</p>
+          </div>
+          <div class="p-4 bg-rose-50 dark:bg-rose-950/40 border border-rose-500/30 rounded-xl">
+            <p class="text-xs font-bold text-rose-800 dark:text-rose-200 uppercase">ОСПС Рівень 3 (Надзвичайний)</p>
+            <p class="text-2xl font-black text-rose-600 dark:text-rose-400 mt-1">0 Об'єктів</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 6 -->
+    <div id="tab6" class="tab-content space-y-6 hidden">
+      <div class="glass-card p-5 rounded-xl space-y-4">
+        <h2 class="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider">Зведений Реєстр Показників «Порти × Системи»</h2>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-100 dark:bg-slate-800 font-semibold uppercase">
+              <tr><th class="p-3">ID</th><th class="p-3">Об'єкт / Порт</th><th class="p-3">Система</th><th class="p-3">Кластер</th><th class="p-3">ТЕА (%)</th><th class="p-3">ОСПС</th><th class="p-3">K_авт</th><th class="p-3">Статус</th></tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200 dark:divide-slate-800" id="matrixTableRows"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- MODAL METRIC DETAIL -->
+  <div id="detailModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="glass-card max-w-xl w-full p-6 rounded-2xl space-y-4 border border-slate-300 dark:border-slate-700">
+      <div class="flex items-center justify-between border-b pb-3">
+        <h3 id="modalTitle" class="text-base font-bold text-slate-900 dark:text-white">Деталізація показника</h3>
+        <button onclick="closeDetailModal()" class="text-slate-400 hover:text-slate-600 text-xl font-bold">&times;</button>
+      </div>
+      <div id="modalBody" class="space-y-3 text-xs text-slate-700 dark:text-slate-300"></div>
+      <div class="flex justify-end pt-2">
+        <button onclick="closeDetailModal()" class="bg-slate-800 text-white text-xs font-semibold px-4 py-2 rounded-lg">Закрити</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL WORD EXPORT -->
+  <div id="wordModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="glass-card max-w-lg w-full p-6 rounded-2xl space-y-4 border border-slate-300 dark:border-slate-700">
+      <div class="flex items-center justify-between border-b pb-3">
+        <h3 class="text-base font-bold text-slate-900 dark:text-white">Формування звіту Microsoft Word (.doc)</h3>
+        <button onclick="closeWordModal()" class="text-slate-400 hover:text-slate-600 text-xl font-bold">&times;</button>
+      </div>
+      <p class="text-xs text-slate-600 dark:text-slate-300">Оберіть розділи для звітного документа:</p>
+      <div class="space-y-2 text-xs">
+        <label class="flex items-center space-x-2"><input type="checkbox" id="expKpi" checked><span>Дашборд Директора & KPI</span></label>
+        <label class="flex items-center space-x-2"><input type="checkbox" id="expProzorro" checked><span>Реєстр Закупівель Prozorro</span></label>
+        <label class="flex items-center space-x-2"><input type="checkbox" id="expNasu" checked><span>Модель стійкості НАН України</span></label>
+      </div>
+      <div class="flex justify-between items-center pt-3 border-t border-slate-200 dark:border-slate-800">
+        <button onclick="generateWordDocument()" class="bg-emerald-600 text-white text-xs font-semibold px-4 py-1.5 rounded-lg">Завантажити .doc</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    window.EMBEDDED_DATASET = {
+  "metadata": {
+    "title": "МВВТ Unified Command Center v6.0 — Executive Director Master",
+    "version": "6.0-DIRECTOR",
+    "generated_at": "2026-12-07T00:00:00Z",
+    "author": "О. Акімов & Наукова група НАН України",
+    "license": "MIT"
+  },
+  "director_kpis": {
+    "total_cargo_mt": 14.85,
+    "active_vessels": 142,
+    "isps_level_summary": "Рівень 1 (Норма)",
+    "avg_tech_readiness_pct": 84.2,
+    "fuel_autonomy_days": 20.5,
+    "nasu_resilience_index": 86.5,
+    "prozorro_contracts_val_uah": 1234400000,
+    "critical_objects_count": 4
+  },
+  "version_history": [
+    {
+      "ver": "v1.0",
+      "title": "v1.0 Baseline (DataPort & PortSecurity)",
+      "desc": "Базові суднозаходи, вантажообіг та безпека ОСПС"
+    },
+    {
+      "ver": "v2.0",
+      "title": "v2.0 PMM & Game Theory",
+      "desc": "Автономність ПММ K_авт та матриця Вальда/Гурвіца"
+    },
+    {
+      "ver": "v3.0",
+      "title": "v3.0 Prozorro & Pomelli UI",
+      "desc": "Трекер закупівель пального та фільтри"
+    },
+    {
+      "ver": "v4.0",
+      "title": "v4.0 NASU Cyber-Physical Resilience",
+      "desc": "Модель кібер-фізичної стійкості НАН України"
+    },
+    {
+      "ver": "v5.0",
+      "title": "v5.0 Master System",
+      "desc": "Уніфікований реєстр модулів"
+    },
+    {
+      "ver": "v6.0",
+      "title": "v6.0 Executive Director Cockpit",
+      "desc": "Повний ситуаційний центр Керівника галузі"
+    }
+  ],
+  "connected_sources": [
+    {
+      "id": "dataport",
+      "name": "DataPort",
+      "repo": "miwt-dmvvt-ua/DataPort",
+      "status": "ONLINE",
+      "records": 48,
+      "accent": "#0284c7",
+      "desc": "Форми 12/13, Вантажообіг та Суднозаходи"
+    },
+    {
+      "id": "portsecurity",
+      "name": "PortSecurity",
+      "repo": "miwt-dmvvt-ua/PortSecurity",
+      "status": "ONLINE",
+      "records": 36,
+      "accent": "#e11d48",
+      "desc": "ОСПС, Периметр та Навчання"
+    },
+    {
+      "id": "ops-reporting",
+      "name": "Ops-Reporting",
+      "repo": "miwt-dmvvt-ua/Ops-Reporting",
+      "status": "ONLINE",
+      "records": 52,
+      "accent": "#d97706",
+      "desc": "Оперативна звітність, Автономність та ТЕА"
+    },
+    {
+      "id": "needslist",
+      "name": "NeedsList",
+      "repo": "miwt-dmvvt-ua/NeedsList",
+      "status": "ONLINE",
+      "records": 29,
+      "accent": "#059669",
+      "desc": "Матеріально-технічні потреби"
+    },
+    {
+      "id": "vessel-traffic-ai",
+      "name": "VesselTraffic AI",
+      "repo": "miwt-dmvvt-ua/VesselTraffic-AI",
+      "status": "DEVELOPMENT",
+      "records": 12,
+      "accent": "#7c3aed",
+      "desc": "AI-прогнозування суднопотоків"
+    },
+    {
+      "id": "eco-monitoring",
+      "name": "EcoPort Monitor",
+      "repo": "miwt-dmvvt-ua/EcoPort-Monitor",
+      "status": "DEVELOPMENT",
+      "records": 8,
+      "accent": "#0891b2",
+      "desc": "Екологічний та бункерний контроль"
+    }
+  ],
+  "system_analytics": {
+    "shannon_entropy_bits": 2.145,
+    "hhi_concentration": 1850.4,
+    "avg_tech_readiness_pct": 84.2,
+    "recommended_strategy": "S2: Антикризовий резерв та автономність (ТЕА/Пальне/ОСПС)",
+    "nasu_resilience_index_pct": 86.5,
+    "game_theory_matrix": [
+      {
+        "strategy": "S1: Максимальна пропускна здатність",
+        "e1_normal": 92.0,
+        "e2_risk": 74.5,
+        "e3_crisis": 54.0,
+        "wald_minimax": 54.0,
+        "hurwicz_06": 77.2
+      },
+      {
+        "strategy": "S2: Антикризовий резерв та автономність",
+        "e1_normal": 81.5,
+        "e2_risk": 88.0,
+        "e3_crisis": 94.5,
+        "wald_minimax": 81.5,
+        "hurwicz_06": 89.3
+      },
+      {
+        "strategy": "S3: Змішана адаптивна стратегія",
+        "e1_normal": 86.0,
+        "e2_risk": 84.5,
+        "e3_crisis": 79.0,
+        "wald_minimax": 79.0,
+        "hurwicz_06": 83.2
+      }
+    ]
+  },
+  "fuel_governance": {
+    "total_stock_tons": 8450.0,
+    "emergency_reserve_tons": 2112.5,
+    "free_operational_stock_tons": 6337.5,
+    "avg_autonomy_days": 20.5,
+    "clusters": [
+      {
+        "cluster": "Дунайський кластер",
+        "stock_tons": 3200,
+        "autonomy_days": 24.5,
+        "status": "MODERATE",
+        "badge": "🟡 Помірний"
+      },
+      {
+        "cluster": "Велика Одеса",
+        "stock_tons": 4100,
+        "autonomy_days": 31.0,
+        "status": "NORMAL",
+        "badge": "🟢 Норма"
+      },
+      {
+        "cluster": "Миколаївсько-Херсонський",
+        "stock_tons": 450,
+        "autonomy_days": 6.5,
+        "status": "CRITICAL",
+        "badge": "🔴 Критичний"
+      },
+      {
+        "cluster": "Внутрішні водні шляхи",
+        "stock_tons": 700,
+        "autonomy_days": 12.0,
+        "status": "HIGH_RISK",
+        "badge": "🟠 Високий"
+      }
+    ]
+  },
+  "prozorro_contracts": [
+    {
+      "id": "PRZ-2026-001",
+      "entity": "КП МПРС (Пошуково-рятувальна служба)",
+      "item": "Дизельне пальне Євро-5 (для Рятувальних суден)",
+      "qty_tons": 1200,
+      "price_per_ton": 52000,
+      "total_uah": 62400000,
+      "cluster": "Велика Одеса",
+      "autonomy_days": 5.5,
+      "risk": "CRITICAL",
+      "vouchers_expiring": "Так (7 днів)",
+      "action": "🔴 Поповнити негайно (НЗ нижче 7 діб)"
+    },
+    {
+      "id": "PRZ-2026-002",
+      "entity": "ДП Миколаївський МТП",
+      "item": "Пальне дизельне Л-0.2-62 (Буксирний флот)",
+      "qty_tons": 450,
+      "price_per_ton": 51500,
+      "total_uah": 23175000,
+      "cluster": "Миколаївсько-Херсонський",
+      "autonomy_days": 4.0,
+      "risk": "CRITICAL",
+      "vouchers_expiring": "Ні",
+      "action": "🔴 Перерозподіл з резервів Одеси"
+    },
+    {
+      "id": "PRZ-2026-003",
+      "entity": "ДУ Держгідрографія",
+      "item": "Дизельне пальне + Мастила М-14В2 (Гідрографія)",
+      "qty_tons": 800,
+      "price_per_ton": 53000,
+      "total_uah": 42400000,
+      "cluster": "Дунайський кластер",
+      "autonomy_days": 9.0,
+      "risk": "HIGH_RISK",
+      "vouchers_expiring": "Так (10 днів)",
+      "action": "🟠 Оформити новий договір / Талони"
+    },
+    {
+      "id": "PRZ-2026-004",
+      "entity": "ДП Укводшлях",
+      "item": "Дизельне пальне (Шлюзи Дніпра та Днопоглиблення)",
+      "qty_tons": 950,
+      "price_per_ton": 51000,
+      "total_uah": 48450000,
+      "cluster": "Внутрішні водні шляхи",
+      "autonomy_days": 13.0,
+      "risk": "HIGH_RISK",
+      "vouchers_expiring": "Ні",
+      "action": "🟠 Контроль графіка завантаження"
+    },
+    {
+      "id": "PRZ-2026-005",
+      "entity": "ДП Ізмаїльський МТП",
+      "item": "Дизельне пальне ДП-З-Євро5 (Портові крани)",
+      "qty_tons": 2200,
+      "price_per_ton": 50500,
+      "total_uah": 111100000,
+      "cluster": "Дунайський кластер",
+      "autonomy_days": 28.0,
+      "risk": "MODERATE",
+      "vouchers_expiring": "Ні",
+      "action": "🟡 Моніторинг залишків"
+    },
+    {
+      "id": "PRZ-2026-006",
+      "entity": "ДП Одеський МТП",
+      "item": "Дизельне пальне та Бензин А-95 (Портовий флот)",
+      "qty_tons": 3500,
+      "price_per_ton": 50000,
+      "total_uah": 175000000,
+      "cluster": "Велика Одеса",
+      "autonomy_days": 35.0,
+      "risk": "NORMAL",
+      "vouchers_expiring": "Ні",
+      "action": "🟢 Штатний режим"
+    }
+  ],
+  "entities_registry": [
+    {
+      "id": "E-01",
+      "entity": "Порт Одеса (Термінал 1)",
+      "system": "DataPort",
+      "cluster": "Велика Одеса",
+      "tech_readiness": 92.5,
+      "isps_level": 1,
+      "risk_weight": 0.12,
+      "autonomy_days": 35.0,
+      "status": "NORMAL"
+    },
+    {
+      "id": "E-02",
+      "entity": "Порт Чорноморськ",
+      "system": "DataPort",
+      "cluster": "Велика Одеса",
+      "tech_readiness": 88.0,
+      "isps_level": 1,
+      "risk_weight": 0.18,
+      "autonomy_days": 28.0,
+      "status": "NORMAL"
+    },
+    {
+      "id": "E-03",
+      "entity": "Порт Ізмаїл",
+      "system": "DataPort",
+      "cluster": "Дунайський кластер",
+      "tech_readiness": 85.0,
+      "isps_level": 2,
+      "risk_weight": 0.35,
+      "autonomy_days": 24.5,
+      "status": "MODERATE"
+    },
+    {
+      "id": "E-04",
+      "entity": "Порт Рені",
+      "system": "DataPort",
+      "cluster": "Дунайський кластер",
+      "tech_readiness": 81.0,
+      "isps_level": 2,
+      "risk_weight": 0.42,
+      "autonomy_days": 18.0,
+      "status": "MODERATE"
+    },
+    {
+      "id": "E-05",
+      "entity": "КП МПРС (Флот рятувальників)",
+      "system": "Ops-Reporting",
+      "cluster": "Велика Одеса",
+      "tech_readiness": 76.0,
+      "isps_level": 1,
+      "risk_weight": 0.85,
+      "autonomy_days": 5.5,
+      "status": "CRITICAL"
+    },
+    {
+      "id": "E-06",
+      "entity": "ДП Миколаївський МТП",
+      "system": "Ops-Reporting",
+      "cluster": "Миколаївсько-Херсонський",
+      "tech_readiness": 64.0,
+      "isps_level": 2,
+      "risk_weight": 0.92,
+      "autonomy_days": 4.0,
+      "status": "CRITICAL"
+    },
+    {
+      "id": "E-07",
+      "entity": "ДП Укводшлях (Шлюзи)",
+      "system": "NeedsList",
+      "cluster": "Внутрішні водні шляхи",
+      "tech_readiness": 78.5,
+      "isps_level": 1,
+      "risk_weight": 0.55,
+      "autonomy_days": 13.0,
+      "status": "HIGH_RISK"
+    },
+    {
+      "id": "E-08",
+      "entity": "ДУ Держгідрографія",
+      "system": "PortSecurity",
+      "cluster": "Дунайський кластер",
+      "tech_readiness": 82.0,
+      "isps_level": 1,
+      "risk_weight": 0.6,
+      "autonomy_days": 9.0,
+      "status": "HIGH_RISK"
+    }
+  ]
+};
+    let activeData = window.EMBEDDED_DATASET;
+    let currentRiskFilter = 'ALL';
+
+    function toggleTheme() {
+      const html = document.documentElement;
+      if (html.classList.contains('dark')) {
+        html.classList.remove('dark');
+        html.classList.add('light');
+      } else {
+        html.classList.remove('light');
+        html.classList.add('dark');
+      }
+    }
+
+    function switchVersion(ver) {
+      console.log("Analytics Version Selected:", ver);
+      renderAll();
+    }
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+      document.getElementById(tabId).classList.remove('hidden');
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.remove('border-sky-500', 'text-sky-600', 'dark:text-sky-400', 'bg-sky-50/50', 'dark:bg-sky-950/30');
+        btn.classList.add('border-transparent', 'text-slate-500', 'dark:text-slate-400');
+      });
+
+      const activeNav = document.getElementById('nav-' + tabId);
+      if (activeNav) {
+        activeNav.classList.remove('border-transparent', 'text-slate-500', 'dark:text-slate-400');
+        activeNav.classList.add('border-sky-500', 'text-sky-600', 'dark:text-sky-400', 'bg-sky-50/50', 'dark:bg-sky-950/30');
+      }
+    }
+
+    function setRiskFilter(risk) {
+      currentRiskFilter = risk;
+      document.querySelectorAll('.risk-btn').forEach(btn => {
+        btn.classList.remove('bg-sky-600', 'text-white');
+        btn.classList.add('bg-slate-200', 'dark:bg-slate-800', 'text-slate-700', 'dark:text-slate-300');
+      });
+      const activeBtn = document.getElementById('btn-risk-' + risk);
+      if (activeBtn) {
+        activeBtn.classList.remove('bg-slate-200', 'dark:bg-slate-800', 'text-slate-700', 'dark:text-slate-300');
+        activeBtn.classList.add('bg-sky-600', 'text-white');
+      }
+      applyFilters();
+    }
+
+    function applyFilters() {
+      const query = document.getElementById('searchInput').value.toLowerCase();
+      const cluster = document.getElementById('clusterSelect').value;
+
+      const filteredProzorro = activeData.prozorro_contracts.filter(c => {
+        const matchQ = c.entity.toLowerCase().includes(query) || c.item.toLowerCase().includes(query) || c.id.toLowerCase().includes(query);
+        const matchR = (currentRiskFilter === 'ALL') || (c.risk === currentRiskFilter);
+        const matchC = (cluster === 'ALL') || (c.cluster === cluster);
+        return matchQ && matchR && matchC;
+      });
+      renderProzorroRows(filteredProzorro);
+
+      const filteredMatrix = activeData.entities_registry.filter(e => {
+        const matchQ = e.entity.toLowerCase().includes(query) || e.system.toLowerCase().includes(query) || e.id.toLowerCase().includes(query);
+        const matchR = (currentRiskFilter === 'ALL') || (e.status === currentRiskFilter);
+        const matchC = (cluster === 'ALL') || (e.cluster === cluster);
+        return matchQ && matchR && matchC;
+      });
+      renderMatrixRows(filteredMatrix);
+    }
+
+    function renderModules() {
+      const container = document.getElementById('modulesList');
+      container.innerHTML = activeData.connected_sources.map(m => `
+        <div class="flex items-center justify-between p-2.5 bg-slate-100 dark:bg-slate-800 rounded-lg cursor-pointer hover:bg-slate-200 transition-colors" onclick="showModal('${m.name}', 'Репозиторій: ${m.repo}<br>Опис: ${m.desc}<br>Записи: ${m.records} од.<br>Статус: ${m.status}')">
+          <div class="flex items-center space-x-2">
+            <span class="w-2.5 h-2.5 rounded-full" style="background-color: ${m.accent}"></span>
+            <span class="font-bold text-slate-800 dark:text-slate-200 text-xs">${m.name}</span>
+          </div>
+          <span class="text-3xs font-semibold font-mono px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">${m.status}</span>
+        </div>
+      `).join('');
+    }
+
+    function renderFuelClusters() {
+      const container = document.getElementById('fuelClusterRows');
+      container.innerHTML = activeData.fuel_governance.clusters.map(c => `
+        <tr class="hover:bg-slate-100 dark:hover:bg-slate-800/50 cursor-pointer" onclick="showModal('${c.cluster}', 'Запас: ${c.stock_tons} т<br>Автономність: ${c.autonomy_days} діб')">
+          <td class="p-3 font-semibold text-slate-900 dark:text-white">${c.cluster}</td>
+          <td class="p-3 font-mono">${c.stock_tons.toLocaleString()} т</td>
+          <td class="p-3 font-bold text-sky-600 dark:text-sky-400">${c.autonomy_days} діб</td>
+          <td class="p-3"><span class="px-2 py-0.5 rounded-full text-3xs font-bold badge-${c.status.toLowerCase()}">${c.badge}</span></td>
+        </tr>
+      `).join('');
+    }
+
+    function renderProzorroRows(list) {
+      const container = document.getElementById('prozorroTableRows');
+      if (list.length === 0) {
+        container.innerHTML = `<tr><td colspan="8" class="p-4 text-center text-slate-400">Нічого не знайдено</td></tr>`;
+        return;
+      }
+      container.innerHTML = list.map(c => `
+        <tr class="hover:bg-slate-100 dark:hover:bg-slate-800/50 cursor-pointer" onclick="showModal('${c.id} — ${c.entity}', 'Предмет: ${c.item}<br>Обсяг: ${c.qty_tons} т<br>Ціна: ${c.price_per_ton} грн/т<br>Сума: ${c.total_uah.toLocaleString()} грн<br>Автономність: ${c.autonomy_days} діб<br>Талони: ${c.vouchers_expiring}<br>Дія: ${c.action}')">
+          <td class="p-3 font-mono font-bold text-sky-600 dark:text-sky-400">${c.id}</td>
+          <td class="p-3 font-medium text-slate-900 dark:text-white">${c.entity}</td>
+          <td class="p-3 text-slate-600 dark:text-slate-300">${c.item}</td>
+          <td class="p-3 font-mono">${c.qty_tons.toLocaleString()} т</td>
+          <td class="p-3 font-bold font-mono text-emerald-600 dark:text-emerald-400">${c.total_uah.toLocaleString()} ₴</td>
+          <td class="p-3 font-bold">${c.autonomy_days} д.</td>
+          <td class="p-3 font-medium ${c.vouchers_expiring.startsWith('Так') ? 'text-rose-600 font-bold' : 'text-slate-400'}">${c.vouchers_expiring}</td>
+          <td class="p-3 text-2xs font-semibold">${c.action}</td>
+        </tr>
+      `).join('');
+    }
+
+    function renderGameMatrix() {
+      const container = document.getElementById('gameMatrixRows');
+      container.innerHTML = activeData.system_analytics.game_theory_matrix.map(m => `
+        <tr class="hover:bg-slate-100 dark:hover:bg-slate-800/50">
+          <td class="p-2 font-semibold text-slate-900 dark:text-white">${m.strategy}</td>
+          <td class="p-2 font-mono">${m.e1_normal}</td>
+          <td class="p-2 font-mono">${m.e2_risk}</td>
+          <td class="p-2 font-mono">${m.e3_crisis}</td>
+          <td class="p-2 font-mono font-bold text-sky-600">${m.wald_minimax}</td>
+          <td class="p-2 font-mono font-bold text-emerald-600">${m.hurwicz_06}</td>
+        </tr>
+      `).join('');
+    }
+
+    function renderMatrixRows(list) {
+      const container = document.getElementById('matrixTableRows');
+      if (list.length === 0) {
+        container.innerHTML = `<tr><td colspan="8" class="p-4 text-center text-slate-400">Результатів немає</td></tr>`;
+        return;
+      }
+      container.innerHTML = list.map(e => `
+        <tr class="hover:bg-slate-100 dark:hover:bg-slate-800/50 cursor-pointer" onclick="showModal('${e.entity}', 'ID: ${e.id}<br>Система: ${e.system}<br>Кластер: ${e.cluster}<br>ТЕА: ${e.tech_readiness}%<br>ОСПС: Рівень ${e.isps_level}<br>Автономність: ${e.autonomy_days} діб')">
+          <td class="p-3 font-mono text-slate-400">${e.id}</td>
+          <td class="p-3 font-bold text-slate-900 dark:text-white">${e.entity}</td>
+          <td class="p-3 font-semibold text-sky-600">${e.system}</td>
+          <td class="p-3 text-slate-500">${e.cluster}</td>
+          <td class="p-3 font-mono font-bold text-amber-600">${e.tech_readiness}%</td>
+          <td class="p-3 font-bold">Рівень ${e.isps_level}</td>
+          <td class="p-3 font-bold text-emerald-600">${e.autonomy_days} д.</td>
+          <td class="p-3"><span class="px-2 py-0.5 rounded-full text-3xs font-bold badge-${e.status.toLowerCase()}">${e.status}</span></td>
+        </tr>
+      `).join('');
+    }
+
+    function renderCharts() {
+      const ctxFuel = document.getElementById('fuelChart');
+      if (ctxFuel) {
+        new Chart(ctxFuel, {
+          type: 'doughnut',
+          data: {
+            labels: ['Незнижуваний Запас (НЗ)', 'Вільний Оперативний Ресурс'],
+            datasets: [{ data: [2112.5, 6337.5], backgroundColor: ['#e11d48', '#059669'], borderWidth: 0 }]
+          },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
         });
+      }
 
-        function switchTab(tabId) {
-            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
-            document.querySelectorAll('.tab-btn').forEach(el => {
-                el.classList.remove('bg-sky-600', 'text-white');
-                el.classList.add('text-slate-300', 'hover:text-white', 'hover:bg-slate-800/60');
-            });
+      const ctxGame = document.getElementById('gameTheoryChart');
+      if (ctxGame) {
+        new Chart(ctxGame, {
+          type: 'bar',
+          data: {
+            labels: ['S1', 'S2', 'S3'],
+            datasets: [
+              { label: 'Критерій Вальда (Minimax)', data: [54.0, 81.5, 79.0], backgroundColor: '#0284c7' },
+              { label: 'Критерій Гурвіца (α=0.6)', data: [77.2, 89.3, 83.2], backgroundColor: '#059669' }
+            ]
+          },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+        });
+      }
+    }
 
-            const activeContent = document.getElementById(`tab-content-${tabId}`);
-            if (activeContent) activeContent.classList.remove('hidden');
+    function showModal(title, htmlContent) {
+      document.getElementById('modalTitle').innerText = title;
+      document.getElementById('modalBody').innerHTML = htmlContent;
+      document.getElementById('detailModal').classList.remove('hidden');
+    }
 
-            const activeBtn = document.getElementById(`tab-btn-${tabId}`);
-            if (activeBtn) {
-                activeBtn.classList.remove('text-slate-300', 'hover:text-white', 'hover:bg-slate-800/60');
-                activeBtn.classList.add('bg-sky-600', 'text-white');
-            }
-        }
+    function closeDetailModal() {
+      document.getElementById('detailModal').classList.add('hidden');
+    }
 
-        function switchVersion(ver) {
-            const badge = document.getElementById('version-badge');
-            if (badge) badge.innerText = ver + (ver === 'v6.0' ? ' Director' : '');
+    function openWordModal() {
+      document.getElementById('wordModal').classList.remove('hidden');
+    }
 
-            if (ver === 'v1.0') {
-                document.getElementById('stat-resilience').innerText = '75.0%';
-                document.getElementById('stat-fuel-autonomy').innerText = '12.0 діб';
-                document.getElementById('stat-strategy').innerText = 'S1: Базовий режим';
-                document.getElementById('stat-repos').innerText = '2 системи';
-            } else if (ver === 'v4.0' || ver === 'v5.0') {
-                document.getElementById('stat-resilience').innerText = '84.0%';
-                document.getElementById('stat-fuel-autonomy').innerText = '18.5 діб';
-                document.getElementById('stat-strategy').innerText = 'S2: Резервний контур';
-                document.getElementById('stat-repos').innerText = '4 системи';
-            } else {
-                document.getElementById('stat-resilience').innerText = '86.5%';
-                document.getElementById('stat-fuel-autonomy').innerText = '20.5 діб';
-                document.getElementById('stat-strategy').innerText = 'S2: Антикризовий резерв';
-                document.getElementById('stat-repos').innerText = '6 систем';
-            }
-        }
+    function closeWordModal() {
+      document.getElementById('wordModal').classList.add('hidden');
+    }
 
-        function renderTables(data) {
-            const mainBody = document.getElementById('main-table-body');
-            const matrixBody = document.getElementById('matrix-table-body');
-            const countLabel = document.getElementById('table-count');
+    function generateWordDocument() {
+      const docHtml = "<html><head><meta charset='utf-8'></head><body><h1>МВВТ Unified Command Center v6.0</h1><p>Звіт сформовано автоматично</p></body></html>";
+      const blob = new Blob([docHtml], { type: 'application/msword' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'MVVT_Executive_Report_v6.doc';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      closeWordModal();
+    }
 
-            if (countLabel) countLabel.innerText = `Показано: ${data.length} з ${masterData.length}`;
+    function renderAll() {
+      renderModules();
+      renderFuelClusters();
+      renderProzorroRows(activeData.prozorro_contracts);
+      renderGameMatrix();
+      renderMatrixRows(activeData.entities_registry);
+      renderCharts();
+    }
 
-            if (mainBody) {
-                mainBody.innerHTML = data.map(item => `
-                    <tr onclick="openDetailModal('${item.id}')" class="hover:bg-slate-800/50 cursor-pointer transition-colors">
-                        <td class="p-3 font-semibold text-white">${item.name}</td>
-                        <td class="p-3 text-slate-400 capitalize">${item.cluster}</td>
-                        <td class="p-3 text-slate-300">${item.cargo}</td>
-                        <td class="p-3 font-mono text-sky-300">${item.stock.toLocaleString()} т</td>
-                        <td class="p-3 font-mono font-bold ${item.k_aut < 7 ? 'text-rose-400' : (item.k_aut < 15 ? 'text-amber-400' : 'text-emerald-400')}">${item.k_aut} діб</td>
-                        <td class="p-3 text-slate-300 font-semibold">${item.resilience}%</td>
-                        <td class="p-3 text-right">
-                            <span class="px-2 py-0.5 text-[10px] font-semibold rounded-md ${item.risk === 'critical' ? 'bg-rose-500/10 text-rose-400 border border-rose-500/20' : (item.risk === 'high' ? 'bg-amber-500/10 text-amber-400 border border-amber-500/20' : 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20')}">
-                                ${item.riskText}
-                            </span>
-                        </td>
-                    </tr>
-                `).join('');
-            }
-
-            if (matrixBody) {
-                matrixBody.innerHTML = data.slice(0, 5).map(item => `
-                    <tr onclick="openDetailModal('${item.id}')" class="hover:bg-slate-800/50 cursor-pointer transition-colors">
-                        <td class="p-2.5 font-semibold text-white">${item.name}</td>
-                        <td class="p-2.5 text-emerald-400">Active</td>
-                        <td class="p-2.5 text-emerald-400">Level 1/2</td>
-                        <td class="p-2.5 text-slate-300">${item.resilience}%</td>
-                        <td class="p-2.5 font-bold ${item.k_aut < 7 ? 'text-rose-400' : 'text-emerald-400'}">${item.k_aut}d</td>
-                        <td class="p-2.5 text-right font-medium">${item.riskText}</td>
-                    </tr>
-                `).join('');
-            }
-        }
-
-        function toggleFilterPanel() {
-            const panel = document.getElementById('filter-panel');
-            if (panel) panel.classList.toggle('hidden');
-        }
-
-        function applyTableFilters() {
-            const search = document.getElementById('filter-search').value.toLowerCase();
-            const risk = document.getElementById('filter-risk').value;
-            const cluster = document.getElementById('filter-cluster').value;
-
-            const filtered = masterData.filter(item => {
-                const matchesSearch = item.name.toLowerCase().includes(search);
-                const matchesRisk = (risk === 'all') || (item.risk === risk);
-                const matchesCluster = (cluster === 'all') || (item.cluster.toLowerCase() === cluster.toLowerCase());
-                return matchesSearch && matchesRisk && matchesCluster;
-            });
-
-            renderTables(filtered);
-        }
-
-        function resetFilters() {
-            document.getElementById('filter-search').value = '';
-            document.getElementById('filter-risk').value = 'all';
-            document.getElementById('filter-cluster').value = 'all';
-            renderTables(masterData);
-        }
-
-        function openDetailModal(id) {
-            const item = masterData.find(i => i.id === id);
-            if (!item) return;
-
-            const modalContent = document.getElementById('modal-content');
-            if (modalContent) {
-                modalContent.innerHTML = `
-                    <div class="space-y-3">
-                        <span class="text-xs font-semibold px-2 py-0.5 rounded bg-sky-500/10 text-sky-400 uppercase">${item.cluster} кластер</span>
-                        <h3 class="text-xl font-bold text-white">${item.name}</h3>
-                        <p class="text-xs text-slate-400">Повний технічний та ситуаційний профіль інфраструктурного об'єкта</p>
-                        
-                        <div class="grid grid-cols-2 gap-3 pt-2">
-                            <div class="p-3 rounded-xl bg-slate-900 border border-slate-800">
-                                <span class="text-[11px] text-slate-400 block">Запас ПММ</span>
-                                <span class="text-lg font-bold text-sky-300 font-mono">${item.stock.toLocaleString()} тонн</span>
-                            </div>
-                            <div class="p-3 rounded-xl bg-slate-900 border border-slate-800">
-                                <span class="text-[11px] text-slate-400 block">K_авт (Автономність)</span>
-                                <span class="text-lg font-bold ${item.k_aut < 7 ? 'text-rose-400' : 'text-emerald-400'} font-mono">${item.k_aut} діб</span>
-                            </div>
-                            <div class="p-3 rounded-xl bg-slate-900 border border-slate-800">
-                                <span class="text-[11px] text-slate-400 block">Стійкість (НАНU)</span>
-                                <span class="text-lg font-bold text-emerald-400 font-mono">${item.resilience}%</span>
-                            </div>
-                            <div class="p-3 rounded-xl bg-slate-900 border border-slate-800">
-                                <span class="text-[11px] text-slate-400 block">Статус Ризику</span>
-                                <span class="text-xs font-bold text-amber-300 block mt-1">${item.riskText}</span>
-                            </div>
-                        </div>
-
-                        <div class="pt-2 text-xs text-slate-300">
-                            <strong>Рекомендована дія:</strong> ${item.k_aut < 7 ? 'Негайно здійснити маневровий перерозподіл дизельного пального та направити клопотання до Держрезерву.' : 'Продовжувати штатний моніторинг у системі Ops-Reporting.'}
-                        </div>
-                    </div>
-                `;
-            }
-
-            const modal = document.getElementById('detail-modal');
-            if (modal) modal.classList.remove('hidden');
-        }
-
-        function closeDetailModal() {
-            const modal = document.getElementById('detail-modal');
-            if (modal) modal.classList.add('hidden');
-        }
-
-        function openWordExportModal() {
-            const modal = document.getElementById('word-modal');
-            if (modal) modal.classList.remove('hidden');
-        }
-
-        function closeWordModal() {
-            const modal = document.getElementById('word-modal');
-            if (modal) modal.classList.add('hidden');
-        }
-
-        function downloadWordDocument() {
-            alert("Формування документа .docx розпочато! Документ завантажиться автоматично.");
-            closeWordModal();
-        }
-    </script>
+    document.addEventListener('DOMContentLoaded', () => {
+      renderAll();
+    });
+  </script>
 </body>
 </html>
