@@ -1,0 +1,35 @@
+name: Director's Master Aggregator Workflow
+
+on:
+  schedule:
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+
+jobs:
+  aggregate-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v3
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.12'
+
+      - name: Install Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run Executive Director Aggregator
+        run: |
+          python scripts/aggregate.py
+
+      - name: Commit and Push Updated Dataset
+        run: |
+          git config --local user.email "action@github.com"
+          git config --local user.name "GitHub Action Bot"
+          git add data/unified.json
+          git commit -m "auto: update unified dataset v6.0 [skip ci]" || exit 0
+          git push
